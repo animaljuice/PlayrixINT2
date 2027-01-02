@@ -22,6 +22,8 @@ Dear ImGui + GLFW + OpenGL 3, C++20, CMake. Собирается на Windows, m
 
 `release` собирается так: `build.sh release` / `build.bat release`.
 
+Тесты игровой логики (после сборки): `./build/debug/bin/match3_tests`.
+
 ## 3. IDE
 
 Проект является обычным CMake-проектом с `CMakePresets.json`, поэтому достаточно открыть папку:
@@ -35,5 +37,7 @@ Dear ImGui + GLFW + OpenGL 3, C++20, CMake. Собирается на Windows, m
 ## 4. Где писать код
 
 - `src/game.h`, `src/game.cpp`: класс `Game` (`Init / Update(dt) / Draw / Shutdown`). Начинать отсюда.
+- `src/core/`: игровая логика без ImGui (поле, правила, ход игры), отдельная библиотека `match3_core`.
+- `tests/`: тесты для `src/core/`.
 - Новые `.cpp`/`.h` в `src/` подхватываются автоматически при следующей сборке.
 - `platform/main.cpp`: окно и цикл рендера, трогать не нужно.

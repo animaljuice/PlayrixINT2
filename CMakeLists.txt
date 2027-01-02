@@ -53,28 +53,55 @@ if(APPLE)
     target_compile_definitions(imgui PUBLIC GL_SILENCE_DEPRECATION)
 endif()
 
+# ---- Game logic ----
+# Deliberately not linked to ImGui, so it can be tested without a window.
+file(GLOB_RECURSE CORE_SOURCES CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/*.h
+)
+add_library(match3_core STATIC ${CORE_SOURCES})
+target_include_directories(match3_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
 # ---- Game ----
 file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.h
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp
 )
+list(REMOVE_ITEM GAME_SOURCES ${CORE_SOURCES})
 add_executable(match3
     ${CMAKE_CURRENT_SOURCE_DIR}/platform/main.cpp
     ${GAME_SOURCES}
 )
 target_include_directories(match3 PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(match3 PRIVATE imgui)
+target_link_libraries(match3 PRIVATE match3_core imgui)
 
+# ---- Tests ----
+enable_testing()
+file(GLOB TEST_SOURCES CONFIGURE_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests/*.h
+)
+add_executable(match3_tests
+    ${TEST_SOURCES}
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/view/step_animation.cpp # the only part of the view without ImGui
+)
+target_link_libraries(match3_tests PRIVATE match3_core)
+add_test(NAME match3_tests COMMAND match3_tests)
+
+foreach(target match3 match3_core match3_tests)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /utf-8 /permissive-)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra)
+    endif()
+endforeach()
 if(MSVC)
-    target_compile_options(match3 PRIVATE /W4 /utf-8 /permissive-)
     target_compile_options(imgui PRIVATE /utf-8)
     set_property(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY VS_STARTUP_PROJECT match3)
-else()
-    target_compile_options(match3 PRIVATE -Wall -Wextra)
 endif()
 
-set_target_properties(match3 PROPERTIES
+set_target_properties(match3 match3_tests PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin
     VS_DEBUGGER_WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     XCODE_SCHEME_WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
